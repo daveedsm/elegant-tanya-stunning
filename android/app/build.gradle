@@ -9,7 +9,7 @@ android {
         versionCode providers.gradleProperty('releaseVersionCode').getOrElse('1').toInteger()
         versionName providers.gradleProperty('releaseVersionName').getOrElse('1.0.0')
     }
-    buildTypes { release { minifyEnabled false } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
