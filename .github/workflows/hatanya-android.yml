@@ -1,0 +1,53 @@
+name: Hatanya Android
+on:
+  push:
+    branches: [codex/android-play-release]
+    paths: ['android/**', '.github/workflows/hatanya-android.yml']
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Increasing Google Play version code'
+        default: '1'
+        required: true
+      version_name:
+        description: 'Version shown to users'
+        default: '1.0.0'
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build and lint
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ inputs.version_code || '1' }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+        run: |
+          gradle --no-daemon :app:lintRelease :app:bundleRelease :app:assembleDebug -PreleaseVersionCode="$VERSION_CODE" -PreleaseVersionName="$VERSION_NAME"
+      - name: Validate unsigned bundle
+        run: |
+          curl --fail --location --retry 2 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar --output "$RUNNER_TEMP/bundletool.jar"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=android/app/build/outputs/bundle/release/app-release.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=android/app/build/outputs/bundle/release/app-release.aab > android/app/build/outputs/manifest-verified.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hatanya-android-build
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/manifest-verified.xml
+            android/app/build/reports/lint-results-release.*
