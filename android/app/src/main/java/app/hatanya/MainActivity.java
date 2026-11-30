@@ -1,6 +1,7 @@
 package app.hatanya;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -24,7 +25,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /** A versioned Android host for the continuously updated Hatanya web app. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String HOME = "https://hatanya.app/";
     private static final int PAPER = Color.rgb(255, 253, 246);
     private WebView web;
@@ -128,9 +129,9 @@ public final class MainActivity extends Activity {
                 }
             }
         });
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::goBack);
-        }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { goBack(); }
+        });
         String saved = getPreferences(MODE_PRIVATE).getString("lastUrl", HOME);
         if (saved != null && isApp(Uri.parse(saved))) lastUrl = saved;
         if (state == null || web.restoreState(state) == null) web.loadUrl(lastUrl);
@@ -140,7 +141,6 @@ public final class MainActivity extends Activity {
         catch (ActivityNotFoundException ignored) { Toast.makeText(this, "\u05d0\u05d9\u05df \u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d4 \u05de\u05ea\u05d0\u05d9\u05de\u05d4 \u05dc\u05e4\u05ea\u05d9\u05d7\u05ea \u05d4\u05e7\u05d9\u05e9\u05d5\u05e8", Toast.LENGTH_SHORT).show(); }
     }
     private void goBack() { if (web.canGoBack()) web.goBack(); else finish(); }
-    @SuppressWarnings("deprecation") @Override public void onBackPressed() { goBack(); }
     @Override protected void onSaveInstanceState(Bundle state) { web.saveState(state); super.onSaveInstanceState(state); }
     @Override protected void onDestroy() { if (web != null) { web.stopLoading(); web.destroy(); } super.onDestroy(); }
 }
