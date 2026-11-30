@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.hatanya'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.hatanya'
+        minSdk 26
+        targetSdk 36
+        versionCode providers.gradleProperty('releaseVersionCode').getOrElse('1').toInteger()
+        versionName providers.gradleProperty('releaseVersionName').getOrElse('1.0.0')
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
