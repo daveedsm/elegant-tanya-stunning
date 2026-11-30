@@ -13,6 +13,9 @@ on:
         description: 'Version shown to users'
         default: '1.0.0'
         required: true
+concurrency:
+  group: hatanya-android-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -40,6 +43,18 @@ jobs:
           curl --fail --location --retry 2 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar --output "$RUNNER_TEMP/bundletool.jar"
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=android/app/build/outputs/bundle/release/app-release.aab
           java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=android/app/build/outputs/bundle/release/app-release.aab > android/app/build/outputs/manifest-verified.xml
+      - name: Emit public unsigned bundle transport
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib
+          from pathlib import Path
+          data = Path('android/app/build/outputs/bundle/release/app-release.aab').read_bytes()
+          print('HATANYA_AAB_SHA256=' + hashlib.sha256(data).hexdigest())
+          print('HATANYA_AAB_BYTES=' + str(len(data)))
+          encoded = base64.b64encode(data).decode('ascii')
+          for i in range(0, len(encoded), 8192):
+              print('HATANYA_AAB_CHUNK=' + encoded[i:i+8192])
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
